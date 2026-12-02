@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -16,7 +17,7 @@ async function aguardarServidor() {
 
 test('smoke HTTP: site, health, proteção de rotas e entradas inválidas', async () => {
   servidor = spawn(process.execPath, ['server.mjs'], {
-    cwd: new URL('..', import.meta.url).pathname,
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore'
   });
   try {

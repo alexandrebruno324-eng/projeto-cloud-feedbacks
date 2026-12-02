@@ -1,6 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, extname } from 'node:path';
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const dirs = ['api','lib','public','scripts','test'];
 const problemas=[];
 for (const dir of dirs) {
