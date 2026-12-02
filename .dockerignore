@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+*.log
+coverage
+test
+README.md
+docs
+
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key

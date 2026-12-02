@@ -1,8 +1,14 @@
-.vercel
-.env
-.env.local
-.env
-*.json
-!package.json
-!package-lock.json
 node_modules/
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+*.log
+coverage/
+
+# Chaves e credenciais de servico
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key

@@ -1,24 +1,22 @@
 {
   "name": "projeto-cloud-feedbacks",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
+  "description": "Trabalho acadêmico da Equipe 3 - análise segura de feedbacks com IA em nuvem",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.mjs",
+    "dev": "npx vercel dev",
+    "test": "node --test",
+    "check": "node --check server.mjs && node --check api/feedback.js && node --check api/config.js && node --check api/health.js && node --check api/meus-feedbacks.js && node --check lib/firebase.js && node --check lib/feedback.js && node --check lib/gemini.js && node --check lib/resend.js && node --check public/app.js",
+    "test:smoke": "node --test test/smoke.test.js",
+    "load:health": "node scripts/carga-local.mjs",
+    "lint": "node scripts/lint.mjs"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/issues"
-  },
-  "homepage": "https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks#readme",
   "dependencies": {
-    "firebase-admin": "^14.4.0",
-    "resend": "^6.28.1"
+    "firebase-admin": "^14.5.1"
   }
 }

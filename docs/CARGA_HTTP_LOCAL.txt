@@ -1,0 +1,7 @@
+
+> projeto-cloud-feedbacks@1.0.0 load:health
+> node scripts/carga-local.mjs
+
+{"rota":"/api/health","carga_concorrente":5,"requisicoes":60,"sucesso":60,"erros":0,"rps_observados":603.89,"latencia_media_ms":5.72,"p95_ms":16.62,"duracao_s":0.1}
+{"rota":"/api/health","carga_concorrente":10,"requisicoes":60,"sucesso":60,"erros":0,"rps_observados":1508.67,"latencia_media_ms":6.11,"p95_ms":13.45,"duracao_s":0.04}
+{"rota":"/api/health","carga_concorrente":20,"requisicoes":60,"sucesso":60,"erros":0,"rps_observados":1601.17,"latencia_media_ms":10.85,"p95_ms":17.05,"duracao_s":0.04}

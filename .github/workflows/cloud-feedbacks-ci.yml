@@ -1,0 +1,56 @@
+name: Cloud Feedbacks - Testes e Docker
+on:
+  push:
+    branches: [cloud-feedbacks-academico]
+  pull_request:
+    branches: [cloud-feedbacks-academico]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+      - name: Conferir sintaxe
+        run: npm run check
+      - name: Verificacao estatica de seguranca
+        run: npm run lint
+      - name: Testes automatizados (unitarios e smoke HTTP)
+        run: npm test
+      - name: Construir imagem Docker
+        run: docker build -t cloud-feedbacks:ci .
+      - name: Teste de inicializacao da imagem
+        run: |
+          docker run -d --name cloud-feedbacks-ci -p 3001:3000 cloud-feedbacks:ci
+          for tentativa in $(seq 1 20); do
+            if curl -fsS http://localhost:3001/health; then break; fi
+            sleep 2
+          done
+          curl --fail --show-error --silent http://localhost:3001/health
+          curl --fail --show-error --silent --output /dev/null http://localhost:3001/
+          docker rm -f cloud-feedbacks-ci
+      - name: Autenticar no GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar imagem academica (nao altera a BRN)
+        if: github.event_name == 'push'
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          IMAGE="ghcr.io/${REPO,,}"
+          docker tag cloud-feedbacks:ci "$IMAGE:cloud-feedbacks-academico"
+          docker tag cloud-feedbacks:ci "$IMAGE:cloud-${SHA}"
+          docker push "$IMAGE:cloud-feedbacks-academico"
+          docker push "$IMAGE:cloud-${SHA}"
