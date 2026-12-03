@@ -1,18 +1,28 @@
-# Evidências da Equipe 3 — o que já temos e o que falta fotografar
+# Evidências — Cloud Feedbacks / Equipe 3
 
-| Critério | Evidência local disponível | Evidência real a reunir |
+**02/12/2026.** Sem incluir chaves, tokens, dados pessoais ou credenciais em imagens.
+
+## Registros já observados
+
+| Item | Resultado conhecido | Evidência complementar |
 |---|---|---|
-| API sem token | Smoke HTTP local: 401 | Print do ambiente acadêmico publicado |
-| E-mail não confirmado | Teste automatizado com resposta simulada 403 | Print com conta Firebase real |
-| Texto inválido | Teste automatizado 400 | Print de requisição real autenticada |
-| 6ª tentativa | Teste simulado 429 | Teste com conta Firebase + Firestore reais |
-| UID isolado no histórico | Teste simulado com dois UIDs | Print de duas contas reais de laboratório |
-| Gemini e Firestore | Módulos e testes com serviços simulados | Prints de análise, coleção e histórico |
-| Resend | Teste simulado de escape HTML e chamada HTTP | Print do envio no painel Resend |
-| Docker | Dockerfile e healthcheck escritos | Build/run/health em Docker instalado |
-| GitHub Actions/GHCR | Workflows YAML escritos | Link de run verde + imagem publicada |
-| Carga HTTP local | 180/180 respostas em `/api/health` | Teste controlado da análise completa com métricas |
-| FinOps | Tabelas e referências em `ESCALABILIDADE_FINOPS.md` | Link/print da calculadora GCP com dados medidos |
-| Deploy | `vercel.json` e workflow opcional | URL HTTPS ativa em projeto acadêmico |
+| Site | https://cloud-feedbacks-equipe3-web.vercel.app | Print da página e do deploy `Ready` |
+| API saúde | `GET /api/health` = **200** | Captura do teste no PowerShell |
+| Firebase Web | `GET /api/config` = **200** | Captura sem dados privados |
+| Login/IA | Login verificado e análise negativa em produção | Print das telas |
+| Gemini | `negativo` / `Qualidade do Produto` | Print do resultado |
+| Firestore | ID da análise: `IyoyjuKbydID0l3WkC88` | Localizar documento no console, ocultando identificação |
+| Resend | `aceito_pelo_servico` | **Pendente confirmar entrega** no serviço ou e-mail |
+| Segurança | Token falso `teste` deu **401** | Print da resposta, sem usar tokens verdadeiros |
+| Testes | 14 testes aprovados; check + lint aprovados | Captura do terminal / run CI |
+| Correção da Vercel | Commit `4fea342`, correção de `ERR_REQUIRE_ESM` | https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/commit/4fea342 |
 
-Evitar tokens, chaves, e-mails pessoais e conteúdo sensível nas capturas.
+## Evidências a reunir, exigidas no enunciado
+
+- **Segurança:** 400 texto inválido, 403 conta não confirmada, 429 sexta tentativa em 10 min e histórico isolado entre usuários.
+- **Docker:** build, run e `/health`, além de link de workflow verde e imagem GHCR.
+- **Custos:** link + print do Google Cloud Pricing Calculator, Firestore Standard São Paulo; fontes de preços e Free Tier no documento FinOps.
+- **Rede:** HTTPS do domínio Vercel, explicação do DNS e WAF quando houver configuração efetiva.
+- **Arquitetura:** imagem do diagrama ou renderização Mermaid no GitHub.
+- **Equipe:** funções reais de cada integrante e divisão do trabalho.
+- **Apresentação:** 15 minutos + 10 de arguição; todos devem conseguir explicar a solução.
