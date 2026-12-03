@@ -1,0 +1,15 @@
+VALIDAÇÃO LOCAL — 03/12/2026
+Base: bd9af99d185d22f3d95ffde098cfdafbf5d91ff4 (cloud-feedbacks-academico).
+Alterações preparadas localmente; nenhuma publicação/push nesta entrega.
+
+Node alvo: v22.23.5. Suíte: 30 aprovados, 0 falhas (TESTES_NODE22.txt).
+HTTP local real: 10/10 casos aprovados (TESTES_HTTP_LOCAL.txt).
+npm run check: sintaxe aprovada em 23 arquivos JavaScript.
+npm run lint: verificação heurística aprovada.
+npm audit --omit=dev: 0 vulnerabilidades conhecidas na consulta desta revisão.
+git diff --check: aprovado.
+Planilha: cenário base USD 52 parcial; dobrar volume dobra IA; custo excedente Firestore bloqueado sem tarifas; zero volume mantém assinatura Pro. Fórmulas e estilo verificados.
+
+As falhas de IA/status impressas na suíte são cenários simulados intencionais.
+Não executados: Docker neste ambiente, navegação com Firebase real, login/fluxo real das contas, concorrência Firestore real, entrega de e-mail, WAF/quotas e publicação desta revisão.
+Nenhuma conclusão de ausência absoluta de vulnerabilidades. Ver docs/TESTES_MANUAIS.md.

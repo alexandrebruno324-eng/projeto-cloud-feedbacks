@@ -1,46 +1,63 @@
-# Como publicar sem mexer na BRN
+# Atualizar somente o acadêmico
 
-O GitHub conectado ao ChatGPT retornou **HTTP 403 (sem permissão de criar branch)**. Por isso, os arquivos desta pasta foram preparados localmente. Não houve alteração no GitHub.
+03/12/2026 · Não executar na branch `desenvolvimento-brn` ou `main`.
 
-## Opção 1: branch nova no repositório existente
+## 1. Conferir os destinos antes de publicar
 
-1. Em um terminal com Git autenticado, clone o repositório `https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks.git`.
-2. Crie a branch a partir de `main`, **nunca de `desenvolvimento-brn`**:
+Abrir [CONFIGURACAO_NUVEM](docs/CONFIGURACAO_NUVEM.md) e preencher os IDs. Confirmar o domínio acadêmico, projeto Vercel e Firebase. O grupo confirmou Firebase separado; registrar o ID acadêmico e não alterar o Firebase BRN. Se o mesmo projeto Vercel atende o BRN, criar um projeto Vercel separado para o acadêmico antes de mudar a branch de produção. Não modificar o projeto que publica a BRN.
 
-```bash
-git checkout main
-git pull origin main
-git switch -c cloud-feedbacks-academico
-```
+## 2. Aplicar o pacote numa cópia limpa
 
-3. Copie para a raiz desse clone os arquivos da pasta `Cloud_Feedbacks_Equipe3_Atualizado`. Antes de prosseguir, confira `git status`, especialmente os arquivos que pertencem à branch `main`.
-4. Execute `npm install`, `npm run check`, `npm test`.
-5. Confirme que não há `.env`, JSON de contas de serviço, chaves ou outros segredos staged.
-6. Publique apenas a branch acadêmica:
+A revisão parte do commit `bd9af99d185d22f3d95ffde098cfdafbf5d91ff4`. O ZIP de entrega inclui a pasta `projeto-academico`, o patch binário `correcoes-academico.patch` e este guia. Não inclui segredos, `.git` ou `node_modules`.
 
 ```bash
-git add README.md COMO_PUBLICAR.md PENDENCIAS.md Dockerfile .dockerignore .gitignore .env.example firestore.rules package.json server.mjs vercel.json api lib public test scripts docs .github/workflows
-# Depois de instalar as dependencias (se existir):
-git add package-lock.json
-git commit -m "separa Cloud Feedbacks academico com seguranca e escalabilidade"
-git push -u origin cloud-feedbacks-academico
+git clone --branch cloud-feedbacks-academico --single-branch https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks.git
+cd projeto-cloud-feedbacks
+git status --short
+git switch -c fix/academico-auditoria
+# Ajustar o caminho para onde o ZIP foi extraído:
+git apply --check ../correcoes-academico.patch
+git apply ../correcoes-academico.patch
+npm ci
+npm run check
+npm run lint
+npm test
+git diff --check
+git status --short
 ```
 
-`package-lock.json` só existirá depois de `npm install`. Revise alterações antes de `git add`. Se houver arquivos antigos do projeto `main`, mantenha apenas o que faz parte da versão acadêmica. Nenhuma alteração deve ser aplicada a `desenvolvimento-brn`.
+Se `git apply --check` falhar, a branch evoluiu: não forçar nem usar reset. Comparar os arquivos da pasta `projeto-academico` e resolver diferenças numa branch de correção. O patch inclui a planilha XLSX em formato binário Git.
 
-## Opção 2: repositório independente
+Revisar os nomes da equipe, mudanças e arquivos. Nunca adicionar `.env`, `.env.test` ou conta de serviço.
 
-Crie um repositório novo (por exemplo, `cloud-feedbacks-academico`) e publique os arquivos desta pasta. Nesse caso, atualize o link do repositório e, no workflow, confira as permissões do GHCR. Esta é a separação mais nítida.
+```bash
+git add .
+git commit -m "Corrige fluxo academico, isolamento e documentacao"
+git push -u origin fix/academico-auditoria
+```
 
-## Configuração após publicar
+No GitHub, abrir Pull Request com **base `cloud-feedbacks-academico`** e compare `fix/academico-auditoria`. Esperar CI aprovada. Não escolher `main` ou BRN como base. Se não tiver permissão de push, pedir ao proprietário para aplicar o pacote; não compartilhar token pelo chat.
 
-- Crie/configure o projeto Firebase destinado aos testes e habilite Authentication (e-mail/senha), Firestore e regras de acesso.
-- Informe as variáveis de ambiente do `.env.example`, sem publicar os valores reais.
-- Importe a branch acadêmica no Vercel, com root na raiz do repositório, e valide as rotas e a autenticação.
-- Anexe as evidências e a cotação oficial de custos no README ou em `docs/`.
+## 3. Preparar Firebase antes do merge/deploy
 
-**Observação:** o pipeline já constrói a imagem, executa testes e publica no GHCR. O deploy automático da imagem em um serviço de contêiner NÃO está configurado; o deploy da aplicação na Vercel precisa ser testado separadamente.
+Criar o índice composto `feedbacks`: `uid` crescente + `criadoEm` decrescente, escopo coleção; esperar estado Enabled. Criar pelo painel preserva os demais índices existentes. Selecionar o Firebase acadêmico, que o grupo confirmou estar separado da BRN. Ver passos detalhados no guia de nuvem.
 
-## Deploy Vercel opcional pelo GitHub Actions
+As coleções atuais são preservadas no Firebase acadêmico: não é necessário migrar o histórico. Registros antigos precisam de `uid` e `criadoEm` válido para aparecer na consulta ordenada.
 
-Criamos o arquivo `.github/workflows/vercel-deploy.yml`. Depois de configurar **um projeto Vercel independente**, cadastre no GitHub Secrets `CLOUD_FEEDBACKS_VERCEL_TOKEN`, `CLOUD_FEEDBACKS_VERCEL_ORG_ID` e `CLOUD_FEEDBACKS_VERCEL_PROJECT_ID`. O job executará testes e só fará deploy quando os três secrets estiverem presentes. Não configurar os IDs da BRN. Se usar a integração Git nativa da Vercel, podemos deixar o workflow opcional sem secrets para evitar deploy duplicado.
+## 4. Publicar e verificar
+
+1. Conferir que o projeto Vercel acadêmico aponta para `cloud-feedbacks-academico`, com variáveis corretas em Production, Node 22 e pasta pública conforme configuração existente.
+2. Fazer merge do PR aprovado. Na integração Git, conferir o deployment e seu commit. Se necessário, Redeploy desse commit no projeto acadêmico.
+3. Na Actions, salvar o run desta revisão; verificar build/smoke e push GHCR. A imagem terá tag `cloud-feedbacks-academico` e `cloud-<SHA>`.
+4. Executar `npm run test:public`, depois testes autenticados do [roteiro](docs/TESTES_MANUAIS.md).
+5. Confirmar o alerta negativo no Resend e no destinatário, registrar prints sem segredos e atualizar [EVIDENCIAS](docs/EVIDENCIAS.md).
+
+O workflow Vercel opcional é manual. Usá-lo apenas se preferirem essa rota: configurar secrets `CLOUD_FEEDBACKS_VERCEL_TOKEN`, `CLOUD_FEEDBACKS_VERCEL_ORG_ID`, `CLOUD_FEEDBACKS_VERCEL_PROJECT_ID` do projeto acadêmico, selecionar a branch acadêmica e executar. Não é necessário para deploy pela integração Git; não ativar os dois caminhos automaticamente.
+
+## 5. Se ocorrer falha
+
+Conferir o índice Enabled, configuração do projeto e logs sem expor segredos. Se necessário, reverter somente o deployment acadêmico ao commit anterior; os novos campos de status não impedem a versão antiga de ler os documentos. As falhas corrigidas voltarão nessa versão. Não apagar coleções para resolver um erro de deploy.
+
+## Acesso assistido
+
+Com uma sessão autenticada e permissões suficientes, é possível auxiliar na conferência dos painéis, PR, publicação e testes. Entrar por login seguro no navegador disponibilizado quando solicitado; MFA e aprovação de login ficam com o titular. Não enviar senhas, cookies, tokens, JSON de conta de serviço ou chaves privadas pelo chat. Se a conexão não oferecer a operação necessária, executar os passos acima no próprio computador. Nesta entrega, nenhum push, merge, alteração de painel ou deploy foi realizado.

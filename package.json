@@ -11,10 +11,11 @@
     "start": "node server.mjs",
     "dev": "npx vercel dev",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check api/feedback.js && node --check api/config.js && node --check api/health.js && node --check api/meus-feedbacks.js && node --check lib/firebase.js && node --check lib/feedback.js && node --check lib/gemini.js && node --check lib/resend.js && node --check public/app.js",
+    "check": "node scripts/check.mjs",
     "test:smoke": "node --test test/smoke.test.js",
     "load:health": "node scripts/carga-local.mjs",
-    "lint": "node scripts/lint.mjs"
+    "lint": "node scripts/lint.mjs",
+    "test:public": "node scripts/testar-publico.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1"

@@ -1,31 +1,35 @@
-# Checklist final — Equipe 3 / Cloud Feedbacks
+# Barema e tarefas de conclusão
 
-**02/12/2026.** Apenas branch `cloud-feedbacks-academico`.
+03/12/2026 · Preparação local concluída; aprovação final depende de evidências da execução publicada. Os pontos são os pesos do instrumento, não nota atribuída pela auditoria.
 
-## Concluído e confirmado
+| Critério | Peso | Preparado | Falta comprovar/concluir | Responsável |
+|---|---:|---|---|---|
+| Arquitetura, modelo, provedor e diagrama | 2,0 | README e diagramas coerentes com serverless + Docker alternativo | Registrar IDs/regiões; Firebase separado informado pelo grupo; conferir projeto Vercel | Gustavo |
+| Identidade, segredos, TLS/DNS e borda | 1,5 | JWT, verificação, isolamento UID, limpeza de sessão, limites e headers | Regras/IAM, Auth real, WAF disponível e evidências TLS/DNS | João e Gustavo |
+| RPS, escala e região | 1,5 | Faixas sem sobreposição, limites e plano de medição | Medição fim a fim limitada e região efetiva | Fred |
+| Docker, Registry e CI/CD | 1,5 | Docker/npm ci, workflows e prova de execução anterior | Run/imagem/deploy desta revisão | Gustavo |
+| Custos/Free Tier/monitoramento | 1,5 | Planilha formal com fórmulas e fontes; operações corrigidas | Tarifas/uso reais, campos pendentes, cotas dos painéis e alertas | Fred |
+| Repositório, tarefas e documentação | 1,0 | README, divisão acordada e guias completos | Publicar PR, registrar tarefas reais, links de evidências e contribuições | Equipe |
+| Diferencial e aplicação de negócio | 1,0 | IA + alerta negativo e explicação de valor | Demonstração real, limitações e confirmação de entrega | Bruno e João |
 
-- [x] Aplicação separada da BRN, código publicado e `package-lock.json` versionado.
-- [x] Website e APIs publicados em **HTTPS na Vercel**: https://cloud-feedbacks-equipe3-web.vercel.app.
-- [x] Firebase Authentication (e-mail verificado) e análise real autenticada.
-- [x] Gemini classifica feedbacks; Firestore registra resultados; Resend aceitou um envio negativo.
-- [x] Rotas `/api/health` e `/api/config` responderam HTTP 200.
-- [x] Token falso rejeitado com HTTP 401 na API real.
-- [x] `npm run check`, `npm run lint` e **14 testes automatizados** aprovados.
-- [x] Dockerfile e workflows de CI/CD presentes; diagrama e custos documentados.
-- [x] README com **tabela de preços de todos os serviços e cenários mensais** (projeções claramente identificadas).
+## Quatro correções da primeira parte
 
-## Falta provar ou finalizar
+| Pedido do professor | Situação desta revisão |
+|---|---|
+| Relatório de custos/segurança e limites gratuitos | Documentado; planilha entregue, campos operacionais ainda pendentes |
+| Faixas explícitas de RPS | Documentadas como planejamento; capacidade não certificada |
+| Diagrama com Docker e CI/CD | Incluído, separando imagem GHCR de deploy Vercel |
+| Autenticação operacional | Implementada e coberta localmente; revalidar com contas reais após deploy |
 
-- [ ] **Calculadora oficial da Google Cloud**: print/link de Firestore Standard **São Paulo**. É obrigatório para a nota; preço histórico de SP no README não substitui cotação atual.
-- [ ] Conferir **região real do Firestore** no console e alinhar com o relatório.
-- [ ] Medir **tokens reais da IA**, tamanho do documento, tráfego e uso de Vercel para refinar custo.
-- [ ] Print do **Firestore com o documento retornado pelo ID de teste e print do histórico.
-- [ ] Comprovar status **entregue** de e-mail no painel Resend (a API só confirmou `aceito_pelo_servico`).
-- [ ] Reunir evidências de **Docker real/CI no GitHub/GHCR** com URL de execução verde, tags da imagem e prints.
-- [ ] Testar e salvar os HTTP **400, 403 e 429 reais**, além do isolamento de dados entre duas contas.
-- [ ] Verificar e documentar HTTPS, DNS e eventual regra específica de WAF/rate limit global (não alegar que está ligada sem evidência).
-- [ ] Confirmar as **funções de Gustavo, João Gabriel e Fred** com os próprios integrantes.
-- [ ] Registrar organização do trabalho (issues/commits/quadros) e preparar uma demo de até **15 min + 10 min de perguntas**.
-- [ ] Revisar `.gitignore` e imagens antes do push: **nunca** subir `.env`, `.env.local`, chaves, e-mails pessoais, tokens ou JSON de conta de serviço.
+## Ordem de execução
 
-**Para avaliação:** nota depende de evidência e arguição. O projeto funciona, mas alguns itens não podem ser marcados como concluídos sem print/link.
+- [ ] Gustavo: conferir IDs Firebase/Vercel e domínio acadêmico; preservar BRN.
+- [ ] Gustavo/Bruno: criar índice `feedbacks`; revisar regras e IAM do Firebase acadêmico; manter histórico existente.
+- [ ] Equipe: revisar nomes/funções, abrir PR com base acadêmica, CI aprovada e merge.
+- [ ] Gustavo: guardar run, GHCR e deployment do mesmo commit.
+- [ ] João/Bruno: testes reais A/B/C, sessão, 429, persistência, Resend e Docker.
+- [ ] Fred: preencher planilha com região/tarifas, quotas e medição; registrar monitoramento.
+- [ ] Equipe: atualizar links/prints em EVIDENCIAS e registrar tarefas no GitHub Issues/Projects com responsáveis reais.
+- [ ] Equipe: ensaiar apresentação de até 15 minutos e perguntas de até 10 minutos.
+
+Divisão da fala sugerida: Gustavo 4 minutos (problema/arquitetura/CI); Bruno 4 (fluxo e demonstração); João 4 (segurança/testes/evidências); Fred 3 (custos/RPS/limites). Isso é plano de apresentação, não evidência de autoria anterior. BRN fica como demonstração fictícia opcional, se solicitada.

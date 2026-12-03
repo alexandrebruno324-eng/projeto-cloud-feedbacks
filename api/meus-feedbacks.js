@@ -1,6 +1,7 @@
 import { banco, exigirUsuario } from '../lib/firebase.js';
+import { limitarRequisicoes, POLITICA_HISTORICO } from '../lib/limites.js';
 
-export function criarHandlerHistorico({ autenticar = exigirUsuario, obterBanco = banco } = {}) {
+export function criarHandlerHistorico({ autenticar = exigirUsuario, obterBanco = banco, agora = () => Date.now() } = {}) {
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'GET') {
@@ -11,7 +12,15 @@ export function criarHandlerHistorico({ autenticar = exigirUsuario, obterBanco =
     if (autenticacao.erro) return res.status(autenticacao.status).json({ erro: autenticacao.erro });
     try {
       const db = await obterBanco();
-      const dados = await db.collection('feedbacks').where('uid', '==', autenticacao.usuario.uid).limit(20).get();
+      const limite = await limitarRequisicoes(db, autenticacao.usuario.uid, agora(), POLITICA_HISTORICO);
+      if (!limite.permitido) {
+        res.setHeader('Retry-After', String(limite.aguardar));
+        return res.status(429).json({ erro: 'Muitas consultas de histórico. Aguarde um minuto.' });
+      }
+      const dados = await db.collection('feedbacks')
+        .where('uid', '==', autenticacao.usuario.uid)
+        .orderBy('criadoEm', 'desc')
+        .limit(20).get();
       const feedbacks = dados.docs.map(doc => {
         const criadoEm = doc.get('criadoEm');
         const data = criadoEm?.toDate?.() || (criadoEm instanceof Date ? criadoEm : null);
@@ -23,7 +32,6 @@ export function criarHandlerHistorico({ autenticar = exigirUsuario, obterBanco =
           criadoEm: data?.toISOString?.() || null
         };
       });
-      feedbacks.sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
       return res.status(200).json({ feedbacks });
     } catch (erro) {
       console.error('Falha ao consultar feedbacks:', erro.message);
