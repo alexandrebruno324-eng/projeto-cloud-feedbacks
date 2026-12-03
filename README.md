@@ -1,141 +1,149 @@
 # Cloud Feedbacks — Equipe 3
 
-UNIFAN · ADS · Computação em Nuvem 2026.2 · Professor Rafael Levi Batista Costa
-Revisão: 03/12/2026. Branch de entrega: **cloud-feedbacks-academico**.
+Nós, da Equipe 3, desenvolvemos o Cloud Feedbacks para o trabalho de Computação em Nuvem da UNIFAN. Nossa proposta é transformar comentários em informações que ajudem a identificar problemas de atendimento: a pessoa entra na plataforma, envia um feedback e recebe uma classificação de sentimento e categoria. Quando o comentário é negativo, enviamos um alerta por e-mail ao responsável.
 
-[Aplicação](https://cloud-feedbacks-equipe3-web.vercel.app) · [Publicação segura](COMO_PUBLICAR.md) · [Custos editáveis](docs/FinOps_Cloud_Feedbacks.xlsx) · [Evidências](docs/EVIDENCIAS.md) · [Pendências e barema](PENDENCIAS.md)
+Escolhemos esse fluxo porque ele reúne autenticação, processamento com IA, persistência e comunicação entre serviços de nuvem em uma aplicação que conseguimos demonstrar do início ao fim.
 
-**Esta revisão contém correções locais testadas; ainda precisa ser publicada e validada na nuvem.** A branch `desenvolvimento-brn` contém a demonstração fictícia opcional e não faz parte desta entrega. O grupo confirmou Firebase separado para acadêmico e BRN, com Vercel e Resend compartilhados. Na Vercel, falta confirmar se o compartilhamento é apenas da conta ou também do projeto de publicação.
+**[Acessar nossa aplicação](https://cloud-feedbacks-equipe3-web.vercel.app/)**
 
-## Problema e solução
+| Integrantes          | Atividades                                         |
+| -------------------- | -------------------------------------------------- |
+| Bruno Alexandre      | Aplicação, integrações e demonstração do fluxo     |
+| Gustavo Campinho     | Arquitetura, configuração da nuvem, Docker e CI/CD |
+| João Gabriel Leôncio | Testes, segurança e evidências                     |
+| Fred Borges          | Custos, cotas gratuitas e planejamento de escala   |
 
-O sistema recebe opiniões, classifica sentimento e categoria com Gemini, armazena o resultado e solicita alerta por e-mail quando o comentário é negativo. O usuário cria uma conta, confirma seu e-mail e consulta somente seus próprios registros. O diferencial é transformar comentários em informação organizada para apoiar o atendimento. A classificação pode errar e deve ser revisada antes de decisões importantes.
+## Como funciona
 
-## Integrantes e divisão das atividades
+1. Criamos uma conta com e-mail e senha e confirmamos o e-mail pelo Firebase Authentication.
+2. Enviamos um comentário de até 2.000 caracteres. A API valida a sessão, a confirmação do e-mail e o limite de uso.
+3. O Gemini classifica o sentimento e a categoria. Salvamos o resultado no Firestore com o UID da pessoa autenticada.
+4. Nos comentários negativos, solicitamos o alerta pelo Resend. Se o envio falhar, o feedback continua salvo e a interface informa a falha.
+5. Cada pessoa consulta seus 20 feedbacks mais recentes. Ao sair ou trocar de conta, limpamos os dados da tela.
 
-Distribuição acordada para concluir, revisar e apresentar a entrega; não representa comprovação de autoria passada.
+O alerta vai para o responsável configurado em `ALERT_EMAIL_TO`, não automaticamente para quem escreveu o comentário. Na demonstração usamos o remetente de teste do Resend e o destinatário autorizado da conta.
 
-| Integrante | Responsabilidade na conclusão |
-|---|---|
-| Bruno Nechandro | Backend, frontend, integrações Firebase/Gemini/Resend e correções funcionais |
-| Gustavo Campinho | Arquitetura, Vercel, Docker, Actions/GHCR e TLS/DNS |
-| Fred Borges | Planilha de custos, cotas, regiões, RPS, monitoramento e análise de escala |
-| João Gabriel Leôncio | Testes funcionais/segurança, evidências, roteiro da demonstração e checklist |
+## Nossa arquitetura
 
-O repositório anterior identificava Bruno como “Bruno Alexandre”; o nome acima segue a identificação informada pelo grupo. Os commits históricos permanecem com seus autores originais. Todos devem dominar o fluxo completo e registrar as atividades realmente executadas.
-
-## Arquitetura e modelos de serviço
-
-| Componente | Função e modelo |
-|---|---|
-| HTML/CSS/JavaScript | Interface estática |
-| Vercel | CDN, HTTPS, hospedagem e funções Node.js serverless |
-| Firebase Auth | Identidade gerenciada, e-mail/senha, verificação e JWT |
-| Firestore Standard | Banco NoSQL gerenciado, documentos e transações |
-| Gemini 3.5 Flash-Lite | API de classificação; modelo configurável |
-| Resend | API de e-mail transacional |
-| GitHub Actions + GHCR | Integração contínua e registro de imagem Docker |
+Usamos serviços gerenciados para concentrar o trabalho na aplicação e nas integrações. A Vercel hospeda o frontend e executa as APIs Node.js em funções serverless. O Firebase cuida da identidade e do banco; Gemini e Resend são acessados somente pelo backend.
 
 ```mermaid
 flowchart TD
-  U["Navegador"] --> A["Firebase Auth"]
-  U -->|HTTPS e JWT| V["Vercel: site e APIs"]
-  V -->|Valida identidade| A
-  V --> D["Firestore: coleções acadêmicas"]
-  V --> G["Gemini: classificação"]
-  V --> R["Resend: alerta negativo"]
+  U["Navegador"] -->|Cadastro e login| A["Firebase Authentication"]
+  U -->|HTTPS e JWT| E["Vercel: CDN, TLS e firewall"]
+  E --> F["Funções Node.js"]
+  F -->|Validação do token| A
+  F --> D["Firestore: dados e limites por UID"]
+  F --> G["Gemini 3.5 Flash-Lite"]
+  F -->|Comentário negativo| R["Resend: alerta por e-mail"]
 ```
 
-NoSQL atende documentos de feedback e consulta por UID/data. Região planejada do Firestore: São Paulo (`southamerica-east1`); a região efetiva ainda exige confirmação. A localização do banco não comprova a região da Vercel ou do Gemini.
+| Componente              | Escolha e motivo                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| Vercel                  | Plataforma gerenciada para o site e funções sob demanda, sem administrar máquinas virtuais |
+| Firebase Authentication | Identidade gerenciada, verificação de e-mail e tokens JWT                                  |
+| Firestore Standard      | Banco NoSQL de documentos, adequado ao feedback e à consulta por usuário e data            |
+| Gemini 3.5 Flash-Lite   | Classificação de textos curtos com controle do tamanho da resposta                         |
+| Resend                  | Envio transacional e acompanhamento dos eventos de entrega                                 |
+| GitHub Actions e GHCR   | Testes, construção e publicação da imagem Docker                                           |
 
-### Separação da BRN e preservação do histórico
+Escolhemos NoSQL porque nossos registros têm estrutura simples e não exigem junções relacionais. Mantemos os feedbacks em `feedbacks` e os controles de uso em `limites_feedback` e `limites_historico`. O índice composto usa `uid` crescente e `criadoEm` decrescente, com escopo de coleção.
 
-O grupo confirmou em 03/12/2026 que os projetos Firebase são separados. Por isso, a versão acadêmica mantém as coleções **feedbacks** e **limites_feedback**, acrescentando **limites_historico**. Nenhum histórico é migrado ou apagado nesta atualização. O índice novo é criado no Firebase acadêmico.
+O banco acadêmico é `cloud-feedbacks-equipe3`, `(default)`, em São Paulo (`southamerica-east1`). Configuramos as funções na Vercel para São Paulo (`gru1`), aproximando aplicação e banco. Isso não garante que os demais provedores processem dados na mesma região.
 
-Vercel e Resend são compartilhados, segundo o grupo. Compartilhar conta Vercel não significa compartilhar projeto; confirmar Project ID, domínio e branch antes de publicar. No Resend, chaves distintas podem consumir a mesma cota da equipe. Registrar o consumo total e usar remetente/destinatário de teste corretos. [Conferência dos painéis](docs/CONFIGURACAO_NUVEM.md).
+Mantemos os projetos Firebase e Vercel acadêmicos separados da BRN. No Resend, a conta/equipe é compartilhada; acompanhamos a cota total, mesmo usando chaves diferentes. [Inventário e configuração](docs/CONFIGURACAO_NUVEM.md).
 
-## Segurança e comportamento
+## Segurança e limites
 
-- Backend verifica token Firebase, revogação e e-mail confirmado; UID vem do token.
-- Limite distribuído no Firestore: 5 tentativas válidas de análise/10 minutos/UID; 30 consultas de histórico/minuto/UID. Falha da IA também consome tentativa.
-- Histórico consulta os 20 mais recentes com `orderBy` antes do limite; requer índice composto publicado.
-- Logout/troca de conta limpa os dados da tela, cancela chamadas e descarta respostas de sessões anteriores.
-- Entrada limitada a 2.000 caracteres; classificação validada por listas permitidas; conteúdo escapado no e-mail.
-- Saída Gemini limitada a 1.024 tokens; consumo informado pela API é registrado no feedback quando disponível.
-- Status e ID do alerta são persistidos; falha do e-mail não invalida um feedback já salvo. Aceitação no Resend não significa entrega. Não há fila de reenvio/webhook de entrega.
-- Chave de idempotência de e-mail usa o ID do documento. Repetir o POST inteiro ainda pode criar outro feedback; não há idempotência completa da API.
-- Cabeçalhos de proteção presentes no servidor local/Docker e na Vercel. Produção usa HTTPS gerenciado; execução local HTTP não é TLS.
-- Regras do banco/IAM/WAF reais precisam ser verificadas. `firestore.rules` é exemplo de bloqueio total do cliente para projeto dedicado; não é publicado pelo `firebase.json` e não deve substituir regras compartilhadas sem análise.
+- Validamos token Firebase, revogação e e-mail confirmado no backend. O UID das consultas vem do token.
+- Aplicamos limites por UID em transações do Firestore: 5 tentativas válidas de análise em 10 minutos e 30 consultas de histórico por minuto. Falhas da IA também consomem tentativa.
+- Bloqueamos leitura e escrita direta do cliente nas regras do Firestore. O backend usa Admin SDK, sujeito ao IAM da conta de serviço.
+- Guardamos credenciais nas variáveis de ambiente. Chaves privadas, senhas, tokens e arquivos `.env` não devem entrar no repositório.
+- Validamos a entrada e a classificação, escapamos o conteúdo do e-mail e exibimos o resultado como texto no navegador.
+- Cancelamos chamadas e descartamos respostas antigas ao sair ou trocar de conta.
+- Usamos HTTPS no domínio Vercel e uma regra de firewall que nega caminhos iniciados por `/.env` ou `/.git`. Nos testes, esses caminhos retornaram 403 e o site continuou acessível.
 
-## Executar e testar
+Essa regra não representa proteção OWASP completa. A aceitação do Resend também não equivale à entrega na caixa de entrada: conferimos a entrega durante o teste manual, mas não implementamos webhook, fila persistente ou reenvio automático. O ID do documento é usado como chave de idempotência do e-mail; repetir a requisição inteira ainda pode criar outro feedback.
 
-Requer Node.js 22 ou superior. Na pasta desta versão:
+## Executar localmente
+
+Usamos Node.js 22 ou superior:
 
 ```bash
 npm ci
 cp .env.example .env
-# Preencher somente no computador local.
+# Preencher o .env somente no computador local.
 npm run check
 npm run lint
 npm test
 node --env-file=.env server.mjs
 ```
 
-PowerShell: `Copy-Item .env.example .env`; se necessário, usar `npm.cmd`. Abrir http://localhost:3000. Para os testes automatizados, `.env` não é necessário: integrações externas são simuladas. [Testes reais, limites e resultados esperados](docs/TESTES_MANUAIS.md).
+No PowerShell: `Copy-Item .env.example .env`; se necessário, usar `npm.cmd`. Abrimos http://localhost:3000. Os testes automatizados simulam as integrações e não precisam de chaves reais.
+
+| Variável                                         | Finalidade                                       |
+| ------------------------------------------------ | ------------------------------------------------ |
+| `FIREBASE_PROJECT_ID`                            | Projeto acadêmico do backend e do aplicativo Web |
+| `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Conta de serviço e chave privada do backend      |
+| `FIREBASE_WEB_API_KEY`                           | Configuração pública do Firebase Web             |
+| `FIREBASE_AUTH_DOMAIN` / `FIREBASE_APP_ID`       | Domínio de autenticação e aplicativo             |
+| `GEMINI_API_KEY` / `GEMINI_MODEL`                | Chave do Gemini e modelo `gemini-3.5-flash-lite` |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL`           | Chave de envio e remetente autorizado            |
+| `ALERT_EMAIL_TO`                                 | Responsável pelos alertas negativos              |
+| `PORT`                                           | Porta local; padrão 3000                         |
+
+Disponibilizamos exemplos sem segredos em [.env.example](.env.example) e [.env.test.example](.env.test.example).
+
+## API
+
+| Método | Rota                  | Função                                                           |
+| ------ | --------------------- | ---------------------------------------------------------------- |
+| GET    | `/api/health`         | Verifica a resposta da aplicação, sem testar provedores externos |
+| GET    | `/api/config`         | Configuração pública do Firebase Web                             |
+| POST   | `/api/feedback`       | Recebe `{"texto":"Atendimento excelente."}`, analisa e salva     |
+| GET    | `/api/meus-feedbacks` | Até 20 registros da pessoa autenticada                           |
+
+As rotas protegidas exigem `Authorization: Bearer <JWT Firebase>`. Usamos 400 para entrada inválida, 401 para sessão inválida, 403 para e-mail não confirmado, 405 para método incorreto e 429 para limite excedido, com `Retry-After`. Falhas de integração podem retornar 502 ou 503. Se o feedback foi salvo e só o e-mail falha, respondemos 200 com o status do alerta.
+
+## Docker e CI/CD
 
 ```bash
 docker build -t cloud-feedbacks-academico .
 docker run --rm --env-file .env -p 3001:3000 cloud-feedbacks-academico
 ```
 
-Docker usa Node 22 Alpine, `npm ci`, usuário não root e healthcheck. Não é o runtime do site na Vercel.
-
-## API
-
-| Método | Rota | Comportamento |
-|---|---|---|
-| GET | `/api/health` | 200; não verifica disponibilidade dos provedores |
-| GET | `/api/config` | Configuração pública Firebase Web; 503 se incompleta |
-| POST | `/api/feedback` | `{"texto":"Atendimento excelente."}`; análise, gravação e alerta |
-| GET | `/api/meus-feedbacks` | Até 20 registros do UID em ordem decrescente de criação |
-
-Rotas protegidas exigem `Authorization: Bearer <JWT Firebase>`. Respostas relevantes: 400 entrada inválida; 401 sessão inválida; 403 e-mail não confirmado; 405 método; 429 limite com `Retry-After`; 502 falha Gemini; 503 indisponibilidade/configuração/persistência. Falha do Resend após salvar retorna 200 com status de alerta, para evitar informar incorretamente que nada foi gravado.
-
-## Variáveis
-
-| Nome | Uso |
-|---|---|
-| FIREBASE_PROJECT_ID | ID do projeto usado pelo backend e configuração Web |
-| FIREBASE_CLIENT_EMAIL | Conta de serviço do backend |
-| FIREBASE_PRIVATE_KEY | Chave privada da conta de serviço; secreta |
-| FIREBASE_WEB_API_KEY | Chave pública Firebase Web, restrita às APIs Firebase |
-| FIREBASE_AUTH_DOMAIN / FIREBASE_APP_ID | Aplicativo Web do mesmo projeto |
-| GEMINI_API_KEY / GEMINI_MODEL | Chave secreta e modelo da IA |
-| RESEND_API_KEY / RESEND_FROM_EMAIL / ALERT_EMAIL_TO | Chave secreta, remetente autorizado e destinatário de testes |
-| PORT | Porta local/Docker; padrão 3000 |
-
-Exemplo sem segredos: [.env.example](.env.example). Credenciais de teste: [.env.test.example](.env.test.example). Não enviar `.env`, JWT, cookies, chaves privadas ou senhas ao GitHub nem em evidências.
-
-## Docker, CI/CD e publicação
+Nossa imagem usa Node 22 Alpine, lockfile, usuário não root e healthcheck. Ela oferece uma execução reproduzível; o site na Vercel utiliza funções serverless, não essa imagem Docker.
 
 ```mermaid
 flowchart TD
-  G["Push ou PR para acadêmico"] --> T["Check, lint e testes"]
-  T --> D["Build e smoke Docker"]
-  D -->|Somente push acadêmico| R["GHCR: imagem acadêmica"]
-  G -->|Integração Git configurada| V["Vercel: publicação do site"]
+  G["Push ou PR acadêmico"] --> T["Sintaxe, lint e testes"]
+  T --> D["Build e teste da imagem Docker"]
+  D -->|Push na branch acadêmica| R["Publicação no GHCR"]
+  G -->|Integração Git| V["Deploy na Vercel"]
 ```
 
-O workflow CI usa dependências do lockfile. O deploy Git da Vercel e a CI são fluxos distintos: sem proteção/configuração adicional, deploy Git não espera a CI passar. Usar PR com verificação aprovada antes do merge. O workflow Vercel opcional passou a ser manual, restrito à branch acadêmica e falha explicitamente se faltarem secrets, evitando execução verde sem publicação.
+Integramos o [PR #1](https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/pull/1), commit `3e2936a`. O [workflow dessa publicação](https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/actions/runs/47188884774) concluiu testes, build, inicialização e publicação da imagem no [GHCR](https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/pkgs/container/projeto-cloud-feedbacks). A Vercel exibiu o deploy de produção como Ready.
 
-Existe [run anterior aprovado](https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/actions/runs/47017918509) e [pacote GHCR](https://github.com/alexandrebruno324-eng/projeto-cloud-feedbacks/pkgs/container/projeto-cloud-feedbacks); isso não comprova publicação desta revisão. [Como atualizar sem afetar BRN](COMO_PUBLICAR.md).
+Deploy Git e GitHub Actions são fluxos distintos. Conferimos a CI antes de integrar o PR. O workflow opcional de deploy Vercel é manual e exige os secrets correspondentes. [Guia de publicação](COMO_PUBLICAR.md).
 
-## Custos, Free Tier e escala
+## Custos e crescimento
 
-A [planilha formal editável](docs/FinOps_Cloud_Feedbacks.xlsx) contém premissas, fórmulas e fontes. É estimativa, não fatura nem capacidade comprovada. Alguns campos permanecem pendentes até consultar a região, tarifas e uso reais. [FinOps completo](docs/ESCALABILIDADE_FINOPS.md).
+Para a apresentação, usamos Vercel Hobby, Firebase Spark, Gemini gratuito e Resend Free. Nosso custo previsto é **R$ 0,00**, mantendo o uso dentro das cotas e sem adicionais pagos. É a previsão da demonstração, não uma fatura auditada.
 
-Faixas de planejamento: 0–5 RPS monitorar; acima de 5 até 10 medir provedores/concorrência; acima de 10 até 50 avaliar cache/fila; acima de 50 até 100 planejar processamento assíncrono; acima de 100 revisar arquitetura e quotas. Não são benchmarks da análise com IA. O teste antigo de 180 chamadas locais de health não comprova essas faixas.
+| Cenário mensal de 30 dias                     | Gemini, Resend e Vercel |  Firestore em São Paulo |
+| --------------------------------------------- | ----------------------: | ----------------------: |
+| Demonstração com baixo uso e planos gratuitos |        R$ 0,00 previsto |        R$ 0,00 previsto |
+| Simulação comercial: 1.000 feedbacks/dia      |   US$ 52,00 de subtotal |  R$ 0,00 na calculadora |
+| Simulação comercial: 50.000 feedbacks/dia     |  US$ 921,08 de subtotal | R$ 67,81 na calculadora |
 
-## Situação da entrega
+Os cenários comerciais usam tarifas pagas e hipóteses de consumo. Não somamos dólares e reais sem definir câmbio. Transferência excedente, autenticação paga, backups, domínio próprio, impostos e outros adicionais ficam fora desses subtotais.
 
-Correções de código e documentação preparadas; testes locais descritos em [EVIDENCIAS](docs/EVIDENCIAS.md). Faltam publicação, validação com contas reais e evidências dos painéis. O README está estruturado com os itens exigidos, mas os campos operacionais pendentes precisam de evidências verdadeiras antes de declarar o barema integralmente atendido. [Checklist por critério e responsável](PENDENCIAS.md).
+A [planilha](docs/FinOps_Cloud_Feedbacks.xlsx) contém premissas editáveis. O [relatório FinOps](docs/ESCALABILIDADE_FINOPS.md) reúne memória de cálculo, calculadoras oficiais, cotas, monitoramento e contenção de gastos, detalhando o objetivo 5 da avaliação.
+
+Planejamos a escala por faixas de RPS, acompanhando latência, erros e cotas. Essas faixas orientam decisões; ainda não medimos a capacidade máxima do fluxo com IA. O limite por usuário também não é um limite global de gastos.
+
+## Validação e próximos passos
+
+Nos testes manuais, conseguimos cadastrar e verificar contas, analisar e salvar feedbacks, recuperar o histórico, confirmar o isolamento entre usuários e receber o alerta negativo. Observamos também o bloqueio após cinco análises na mesma janela. Separamos testes automatizados, verificações públicas e testes manuais em [Evidências](docs/EVIDENCIAS.md).
+
+Antes da entrega, precisamos publicar esta atualização, guardar as evidências finais sem dados pessoais, registrar as cotas RPM/TPM/RPD do Gemini e completar os links de tarefas e contribuições reais. O [checklist](PENDENCIAS.md) reúne esses pontos e as melhorias futuras. Apresentamos a implementação e seus limites para avaliação do professor.
