@@ -3,7 +3,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node public ./public
 COPY --chown=node:node api ./api
 COPY --chown=node:node lib ./lib

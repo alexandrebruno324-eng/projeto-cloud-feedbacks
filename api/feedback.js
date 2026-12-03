@@ -1,25 +1,10 @@
 import { banco, exigirUsuario } from '../lib/firebase.js';
-import { validarTexto, podeEnviarFeedback } from '../lib/feedback.js';
+import { validarTexto } from '../lib/feedback.js';
+import { limitarRequisicoes } from '../lib/limites.js';
 import { classificarFeedback } from '../lib/gemini.js';
 import { avisarFeedbackNegativo } from '../lib/resend.js';
 
-const LIMITE = 5;
-const JANELA_MS = 10 * 60 * 1000;
-
-export async function limitarRequisicoes(db, uid, agora = Date.now()) {
-  const referencia = db.collection('limites_feedback').doc(uid);
-  return db.runTransaction(async tx => {
-    const snap = await tx.get(referencia);
-    const atual = snap.exists ? snap.data() : {};
-    const resultado = podeEnviarFeedback(atual, agora, LIMITE, JANELA_MS);
-    if (!resultado.permitido) {
-      const inicio = Number(atual.inicioJanela) || 0;
-      return { permitido: false, aguardar: Math.max(1, Math.ceil((JANELA_MS - (agora - inicio)) / 1000)) };
-    }
-    tx.set(referencia, { inicioJanela: resultado.inicioJanela, tentativas: resultado.tentativas });
-    return { permitido: true };
-  });
-}
+export { limitarRequisicoes } from '../lib/limites.js';
 
 export function criarHandlerFeedback({
   autenticar = exigirUsuario,
@@ -59,20 +44,36 @@ export function criarHandlerFeedback({
       console.error('Erro da classificação:', erro.message);
       return res.status(502).json({ erro: 'Não foi possível analisar o comentário agora.' });
     }
+    let registro;
     try {
-      const registro = await db.collection('feedbacks').add({
+      registro = await db.collection('feedbacks').add({
         uid: autenticacao.usuario.uid,
         texto: entrada.texto,
         sentimento: analise.sentimento,
         categoria: analise.categoria,
-        criadoEm: new Date()
+        criadoEm: new Date(),
+        alertaEmail: analise.sentimento === 'negativo' ? 'pendente' : 'nao_aplicavel',
+        ...(analise.usoTokens ? { usoTokens: analise.usoTokens } : {})
       });
-      const alertaEmail = await avisar(entrada.texto, analise);
-      return res.status(200).json({ id: registro.id, ...analise, alertaEmail });
     } catch (erro) {
       console.error('Erro ao salvar feedback:', erro.message);
       return res.status(503).json({ erro: 'Não foi possível salvar o comentário.' });
     }
+    let aviso = { status: 'nao_aplicavel', id: null };
+    let alertaRegistrado = true;
+    if (analise.sentimento === 'negativo') {
+      try { aviso = await avisar(entrada.texto, analise, { idempotencyKey: `feedback-${registro.id}` }); }
+      catch { aviso = { status: 'falha', id: null }; }
+      try {
+        await registro.update({ alertaEmail: aviso.status, alertaEmailId: aviso.id, alertaAtualizadoEm: new Date() });
+      } catch {
+        alertaRegistrado = false;
+        console.error('Não foi possível atualizar o status do alerta.');
+      }
+    }
+    // Uma falha no alerta não transforma uma gravação já concluída em "não salvou".
+    return res.status(200).json({ id: registro.id, sentimento: analise.sentimento,
+      categoria: analise.categoria, alertaEmail: aviso.status, alertaRegistrado });
   };
 }
 

@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '22'
       - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Conferir sintaxe
         run: npm run check
       - name: Verificacao estatica de seguranca

@@ -1,12 +1,11 @@
 name: Cloud Feedbacks - Deploy Vercel (opcional)
 on:
-  push:
-    branches: [cloud-feedbacks-academico]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/cloud-feedbacks-academico'
     runs-on: ubuntu-latest
     env:
       VERCEL_TOKEN: ${{ secrets.CLOUD_FEEDBACKS_VERCEL_TOKEN }}
@@ -21,7 +20,8 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Deploy ignorado: configure os 3 secrets CLOUD_FEEDBACKS_VERCEL_* no GitHub."
+            echo "::error::Deploy não executado: configure os 3 secrets CLOUD_FEEDBACKS_VERCEL_* do projeto acadêmico."
+            exit 1
           fi
       - name: Configurar Node.js
         if: steps.config.outputs.ready == 'true'
@@ -31,7 +31,7 @@ jobs:
       - name: Conferir sintaxe e testes antes do deploy
         if: steps.config.outputs.ready == 'true'
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run check
           npm run lint
           npm test

@@ -1,3 +1,5 @@
+// EXEMPLO PARA PROJETO DEDICADO. Não publicar sobre regras da BRN.
+// firebase.json não publica este arquivo automaticamente.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

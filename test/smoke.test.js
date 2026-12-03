@@ -27,6 +27,8 @@ test('smoke HTTP: site, health, proteção de rotas e entradas inválidas', asyn
     resp = await fetch(BASE+'/'); assert.equal(resp.status, 200);
     assert.match(await resp.text(), /Cloud Feedbacks/);
     resp = await fetch(BASE+'/app.js'); assert.equal(resp.status, 200);
+    resp = await fetch(BASE+'/ui.js'); assert.equal(resp.status, 200);
+    assert.equal(resp.headers.get('x-frame-options'),'DENY');
     resp = await fetch(BASE+'/api/config'); assert.equal(resp.status, 503);
     resp = await fetch(BASE+'/api/feedback', { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:'teste'}) });
     assert.equal(resp.status, 401);

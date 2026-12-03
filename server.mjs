@@ -29,6 +29,10 @@ async function corpoJson(req){
   catch {const err=new Error("JSON inválido");err.status=400;throw err;}
 }
 const server=http.createServer(async(req,res)=>{
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   try{
     const caminho = new URL(req.url,`http://${req.headers.host || "localhost"}`).pathname;
     if(caminho==="/health" || caminho==="/api/health"){
